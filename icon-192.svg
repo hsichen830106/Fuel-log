@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#0a0f1a"/>
+  <rect x="8" y="8" width="176" height="176" rx="30" fill="none" stroke="#1f2937" stroke-width="2"/>
+  <!-- Fuel pump body -->
+  <rect x="52" y="70" width="56" height="72" rx="6" fill="#111827" stroke="#22c55e" stroke-width="2"/>
+  <!-- Screen -->
+  <rect x="60" y="80" width="40" height="22" rx="3" fill="#030712" stroke="#374151" stroke-width="1"/>
+  <text x="80" y="95" text-anchor="middle" font-family="monospace" font-size="11" fill="#22c55e" font-weight="bold">MPG</text>
+  <!-- Nozzle arm -->
+  <rect x="108" y="78" width="24" height="5" rx="2" fill="#374151"/>
+  <rect x="128" y="78" width="5" height="28" rx="2" fill="#374151"/>
+  <rect x="120" y="101" width="14" height="5" rx="2" fill="#374151"/>
+  <!-- Handle grip -->
+  <rect x="62" y="116" width="36" height="10" rx="3" fill="#1f2937"/>
+  <!-- Fuel indicator dot -->
+  <circle cx="80" cy="148" r="5" fill="#22c55e" opacity="0.8"/>
+  <!-- Bottom base -->
+  <rect x="52" y="138" width="56" height="4" rx="2" fill="#1f2937"/>
+</svg>

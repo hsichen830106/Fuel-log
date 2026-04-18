@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuel Log" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <title>Fuel Log</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #030712;
+      color: #f9fafb;
+      font-family: 'Courier New', Courier, monospace;
+      min-height: 100vh;
+      padding-bottom: 60px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Header */
+    #header {
+      border-bottom: 1px solid #111827;
+      padding: 20px 20px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: #030712;
+      z-index: 10;
+    }
+    #header .icon { font-size: 22px; }
+    #header .title { font-size: 18px; font-weight: bold; letter-spacing: 0.05em; }
+    #header .subtitle { font-size: 10px; color: #374151; letter-spacing: 0.15em; }
+
+    /* Main */
+    #main { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+    /* Stats bar */
+    #stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .stat-card {
+      background: #0a0f1a;
+      border: 1px solid #111827;
+      border-radius: 8px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-value { font-size: 18px; font-weight: bold; letter-spacing: 0.02em; }
+    .stat-label { font-size: 9px; color: #4b5563; margin-top: 3px; letter-spacing: 0.08em; }
+
+    /* Card */
+    .card {
+      background: #0a0f1a;
+      border: 1px solid #111827;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      color: #6b7280;
+      letter-spacing: 0.1em;
+      margin-bottom: 14px;
+    }
+
+    /* Chart */
+    #chart-container { margin-bottom: 16px; }
+    #chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    #chart-legend { display: flex; gap: 12px; font-size: 9px; color: #6b7280; }
+    #chart-empty {
+      text-align: center;
+      color: #6b7280;
+      padding: 40px 0;
+      font-size: 13px;
+    }
+    svg { width: 100%; overflow: visible; }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    label.field-label {
+      font-size: 11px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 5px;
+      display: block;
+    }
+    input[type="text"], input[type="number"], input[type="date"] {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 6px;
+      color: #f9fafb;
+      padding: 9px 12px;
+      font-size: 14px;
+      width: 100%;
+      outline: none;
+      font-family: 'Courier New', monospace;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input:focus { border-color: #374151; }
+
+    /* Gallons display */
+    #gallons-display {
+      background: #030712;
+      border: 1px solid #1a2332;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #gallons-display span:first-child { font-size: 11px; color: #4b5563; }
+    #gallons-value { font-size: 16px; font-weight: bold; color: #1f2937; }
+
+    /* Grade buttons */
+    #grade-buttons { display: flex; gap: 8px; }
+    .grade-btn {
+      flex: 1;
+      padding: 7px 0;
+      border-radius: 6px;
+      border: 1px solid #1f2937;
+      background: #111827;
+      color: #6b7280;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+      transition: all 0.15s;
+    }
+
+    /* Error */
+    #error-msg {
+      display: none;
+      color: #ef4444;
+      font-size: 12px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #1a0808;
+      border-radius: 6px;
+      border: 1px solid #2d0a0a;
+    }
+
+    /* Submit button */
+    #submit-btn {
+      width: 100%;
+      padding: 12px;
+      background: #15803d;
+      color: #f0fdf4;
+      border: 1px solid #166534;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+      transition: all 0.2s;
+    }
+    #submit-btn.success {
+      background: #14532d;
+      color: #4ade80;
+    }
+
+    /* Records list */
+    #records-list { display: flex; flex-direction: column; gap: 8px; }
+    .record-item {
+      background: #0d1117;
+      border: 1px solid #161d2b;
+      border-radius: 7px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.3s;
+    }
+    .record-item.deleting { opacity: 0.2; }
+    .record-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .record-body { flex: 1; min-width: 0; }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .record-date { font-size: 12px; color: #9ca3af; }
+    .record-mpg { font-size: 15px; font-weight: bold; }
+    .record-details {
+      font-size: 11px;
+      color: #374151;
+      margin-top: 2px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .record-note { font-size: 10px; color: #374151; margin-top: 2px; font-style: italic; }
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #374151;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 2px 4px;
+      flex-shrink: 0;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+    .delete-btn:hover { color: #ef4444; }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="icon">⛽</div>
+  <div>
+    <div class="title">FUEL LOG</div>
+    <div class="subtitle">MILEAGE TRACKER</div>
+  </div>
+</div>
+
+<div id="main">
+
+  <!-- Stats -->
+  <div id="stats">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-avg" style="color:#22c55e">—</div>
+      <div class="stat-label">AVG MPG</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-best" style="color:#3b82f6">—</div>
+      <div class="stat-label">BEST MPG</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-gal" style="color:#f59e0b">—</div>
+      <div class="stat-label">TOTAL GAL</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-spent" style="color:#a855f7">—</div>
+      <div class="stat-label">TOTAL $</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card" id="chart-container">
+    <div id="chart-header">
+      <span class="card-title" style="margin:0" id="chart-title">MPG TREND</span>
+      <div id="chart-legend">
+        <span>━ <span style="color:#22c55e">mpg</span></span>
+        <span>╌ <span style="color:#f59e0b">avg</span></span>
+      </div>
+    </div>
+    <div id="chart-area">
+      <div id="chart-empty">至少需要 2 筆有效紀錄才能顯示圖表</div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-title">NEW FILL-UP</div>
+
+    <div class="form-grid">
+      <div>
+        <label class="field-label" for="f-date">Date</label>
+        <input type="date" id="f-date" />
+      </div>
+      <div>
+        <label class="field-label" for="f-odo">Odometer (mi)</label>
+        <input type="number" id="f-odo" placeholder="52300" inputmode="numeric" />
+      </div>
+      <div>
+        <label class="field-label" for="f-cost">Total Cost ($)</label>
+        <input type="number" id="f-cost" placeholder="48.00" step="0.01" inputmode="decimal" />
+      </div>
+      <div>
+        <label class="field-label" for="f-ppg">Price / Gallon ($)</label>
+        <input type="number" id="f-ppg" placeholder="3.89" step="0.001" inputmode="decimal" />
+      </div>
+    </div>
+
+    <div id="gallons-display">
+      <span>AUTO-CALCULATED GALLONS</span>
+      <span id="gallons-value">— gal</span>
+    </div>
+
+    <div style="margin-bottom:10px">
+      <label class="field-label">Fuel Grade</label>
+      <div id="grade-buttons">
+        <button class="grade-btn" data-grade="Regular" onclick="selectGrade(this)">REGULAR</button>
+        <button class="grade-btn" data-grade="Midgrade" onclick="selectGrade(this)">MIDGRADE</button>
+        <button class="grade-btn" data-grade="Premium" onclick="selectGrade(this)">PREMIUM</button>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label class="field-label" for="f-note">Note (optional)</label>
+      <input type="text" id="f-note" placeholder="e.g. highway trip, Costco gas..." />
+    </div>
+
+    <div id="error-msg"></div>
+
+    <button id="submit-btn" onclick="handleSubmit()">+ ADD FILL-UP</button>
+  </div>
+
+  <!-- History -->
+  <div class="card" id="history-card" style="display:none">
+    <div class="card-title" id="history-title">HISTORY</div>
+    <div id="records-list"></div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'fuel_log_v1';
+const GRADE_COLORS = { Regular: '#f59e0b', Midgrade: '#f97316', Premium: '#ef4444' };
+let selectedGrade = 'Regular';
+let records = [];
+
+// Init
+function loadRecords() {
+  try { records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { records = []; }
+}
+function saveRecords() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+
+// Grade selector
+function selectGrade(btn) {
+  selectedGrade = btn.dataset.grade;
+  document.querySelectorAll('.grade-btn').forEach(b => {
+    const g = b.dataset.grade;
+    const c = GRADE_COLORS[g];
+    if (b === btn) {
+      b.style.borderColor = c;
+      b.style.background = c + '18';
+      b.style.color = c;
+    } else {
+      b.style.borderColor = '#1f2937';
+      b.style.background = '#111827';
+      b.style.color = '#6b7280';
+    }
+  });
+}
+
+// Auto-calc gallons
+function updateGallons() {
+  const cost = parseFloat(document.getElementById('f-cost').value);
+  const ppg  = parseFloat(document.getElementById('f-ppg').value);
+  const el = document.getElementById('gallons-value');
+  if (cost > 0 && ppg > 0) {
+    el.textContent = (cost / ppg).toFixed(3) + ' gal';
+    el.style.color = '#22c55e';
+  } else {
+    el.textContent = '— gal';
+    el.style.color = '#1f2937';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+function clearError() {
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+function handleSubmit() {
+  clearError();
+  const date = document.getElementById('f-date').value;
+  const odo  = parseFloat(document.getElementById('f-odo').value);
+  const cost = parseFloat(document.getElementById('f-cost').value);
+  const ppg  = parseFloat(document.getElementById('f-ppg').value);
+  const note = document.getElementById('f-note').value.trim();
+
+  if (!date) return showError('請填寫日期');
+  if (!odo || odo <= 0) return showError('請填寫有效的里程數');
+  if (!cost || cost <= 0) return showError('請填寫有效的花費總價');
+  if (!ppg || ppg <= 0) return showError('請填寫有效的每加侖單價');
+
+  const sorted = [...records].sort((a,b) => new Date(a.date)-new Date(b.date));
+  const lastOdo = sorted.length ? sorted[sorted.length-1].odometer : null;
+  if (lastOdo && odo <= lastOdo)
+    return showError('里程數必須大於上次紀錄 (' + lastOdo.toLocaleString() + ')');
+
+  records.push({ id: Date.now(), date, odometer: odo,
+    totalCost: cost, pricePerGallon: ppg,
+    gallons: cost / ppg, grade: selectedGrade, note });
+  saveRecords();
+
+  // Reset form
+  document.getElementById('f-odo').value = '';
+  document.getElementById('f-cost').value = '';
+  document.getElementById('f-ppg').value = '';
+  document.getElementById('f-note').value = '';
+  document.getElementById('f-date').value = todayStr();
+  updateGallons();
+
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = '✓ RECORDED';
+  btn.classList.add('success');
+  setTimeout(() => { btn.textContent = '+ ADD FILL-UP'; btn.classList.remove('success'); }, 2000);
+
+  render();
+}
+
+function deleteRecord(id) {
+  const el = document.querySelector('[data-id="' + id + '"]');
+  if (el) el.classList.add('deleting');
+  setTimeout(() => {
+    records = records.filter(r => r.id !== id);
+    saveRecords();
+    render();
+  }, 300);
+}
+
+// Compute stats
+function computeWithMPG() {
+  const sorted = [...records].sort((a,b) => new Date(a.date)-new Date(b.date));
+  return sorted.map((r, i) => {
+    if (i === 0) return { ...r, mpg: null, miles: null };
+    const miles = r.odometer - sorted[i-1].odometer;
+    return { ...r, miles, mpg: miles > 0 ? miles / r.gallons : null };
+  });
+}
+
+// Render chart
+function renderChart(recent10, avgMPG) {
+  const area = document.getElementById('chart-area');
+  document.getElementById('chart-title').textContent =
+    'MPG TREND — LAST ' + recent10.length + ' FILLS';
+
+  if (recent10.length < 2) {
+    area.innerHTML = '<div id="chart-empty">至少需要 2 筆有效紀錄才能顯示圖表</div>';
+    return;
+  }
+
+  const W=520, H=160, P={top:16,right:20,bottom:32,left:44};
+  const mpgs = recent10.map(r=>r.mpg);
+  const minY = Math.floor(Math.min(...mpgs)-2);
+  const maxY = Math.ceil(Math.max(...mpgs)+2);
+  const cW = W-P.left-P.right, cH = H-P.top-P.bottom;
+  const toX = i => P.left + (i/(recent10.length-1))*cW;
+  const toY = v => P.top + cH - ((v-minY)/(maxY-minY))*cH;
+
+  const pts = recent10.map((r,i) => [toX(i), toY(r.mpg)]);
+  const linePath = pts.map((p,i)=>`${i===0?'M':'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L ${pts[pts.length-1][0].toFixed(1)} ${(P.top+cH).toFixed(1)} L ${P.left} ${(P.top+cH).toFixed(1)} Z`;
+  const yTicks = [minY, Math.round((minY+maxY)/2), maxY];
+
+  const gridLines = yTicks.map(v =>
+    `<line x1="${P.left}" y1="${toY(v).toFixed(1)}" x2="${W-P.right}" y2="${toY(v).toFixed(1)}" stroke="#1f2937" stroke-width="1" stroke-dasharray="3,4"/>
+     <text x="${P.left-6}" y="${(toY(v)+4).toFixed(1)}" text-anchor="end" fill="#6b7280" font-size="10" font-family="monospace">${v}</text>`
+  ).join('');
+
+  const xLabels = recent10.map((r,i) =>
+    `<text x="${toX(i).toFixed(1)}" y="${H-4}" text-anchor="middle" fill="#6b7280" font-size="9" font-family="monospace">${r.date.slice(5)}</text>`
+  ).join('');
+
+  const avgLine = avgMPG
+    ? `<line x1="${P.left}" y1="${toY(avgMPG).toFixed(1)}" x2="${W-P.right}" y2="${toY(avgMPG).toFixed(1)}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="5,3" opacity="0.7"/>
+       <text x="${W-P.right+2}" y="${(toY(avgMPG)+4).toFixed(1)}" fill="#f59e0b" font-size="9" font-family="monospace">avg</text>` : '';
+
+  const dots = pts.map(([x,y],i) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#111827" stroke="#22c55e" stroke-width="2"/>
+     <text x="${x.toFixed(1)}" y="${(y-9).toFixed(1)}" text-anchor="middle" fill="#22c55e" font-size="9" font-family="monospace" font-weight="bold">${recent10[i].mpg.toFixed(1)}</text>`
+  ).join('');
+
+  area.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;overflow:visible">
+      <defs>
+        <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#22c55e" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      ${gridLines}
+      ${xLabels}
+      <path d="${areaPath}" fill="url(#ag)"/>
+      <path d="${linePath}" fill="none" stroke="#22c55e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/>
+      ${avgLine}
+      ${dots}
+    </svg>`;
+}
+
+// Render records list
+function renderRecords(withMPG, avgMPG) {
+  const card = document.getElementById('history-card');
+  const list = document.getElementById('records-list');
+  const title = document.getElementById('history-title');
+
+  if (withMPG.length === 0) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  title.textContent = 'HISTORY — ' + records.length + ' RECORDS';
+
+  list.innerHTML = [...withMPG].reverse().map(r => {
+    const mpgColor = r.mpg ? (r.mpg >= (avgMPG||0) ? '#22c55e' : '#f59e0b') : '#374151';
+    const mpgText = r.mpg ? r.mpg.toFixed(1) + ' mpg' : '—';
+    const dotColor = GRADE_COLORS[r.grade] || '#6b7280';
+    return `
+      <div class="record-item" data-id="${r.id}">
+        <div class="record-dot" style="background:${dotColor}"></div>
+        <div class="record-body">
+          <div class="record-top">
+            <span class="record-date">${r.date}</span>
+            <span class="record-mpg" style="color:${mpgColor}">${mpgText}</span>
+          </div>
+          <div class="record-details">
+            <span>${r.odometer.toLocaleString()} mi</span>
+            <span>$${r.pricePerGallon.toFixed(3)}/gal</span>
+            <span>${r.gallons.toFixed(2)} gal</span>
+            <span style="color:#4b5563">$${r.totalCost.toFixed(2)}</span>
+          </div>
+          ${r.note ? `<div class="record-note">${r.note}</div>` : ''}
+        </div>
+        <button class="delete-btn" onclick="deleteRecord(${r.id})">×</button>
+      </div>`;
+  }).join('');
+}
+
+function render() {
+  const withMPG = computeWithMPG();
+  const validMPGs = withMPG.filter(r => r.mpg !== null);
+  const recent10 = validMPGs.slice(-10);
+  const avgMPG = validMPGs.length
+    ? validMPGs.reduce((s,r)=>s+r.mpg,0)/validMPGs.length : null;
+  const bestMPG = validMPGs.length ? Math.max(...validMPGs.map(r=>r.mpg)) : null;
+  const totalGal = records.reduce((s,r)=>s+r.gallons,0);
+  const totalSpent = records.reduce((s,r)=>s+r.totalCost,0);
+
+  document.getElementById('stat-avg').textContent = avgMPG ? avgMPG.toFixed(1) : '—';
+  document.getElementById('stat-best').textContent = bestMPG ? bestMPG.toFixed(1) : '—';
+  document.getElementById('stat-gal').textContent = totalGal ? totalGal.toFixed(1) : '—';
+  document.getElementById('stat-spent').textContent = totalSpent ? '$'+totalSpent.toFixed(0) : '—';
+
+  renderChart(recent10, avgMPG);
+  renderRecords(withMPG, avgMPG);
+}
+
+// Init on load
+loadRecords();
+document.getElementById('f-date').value = todayStr();
+selectGrade(document.querySelector('[data-grade="Regular"]'));
+document.getElementById('f-cost').addEventListener('input', updateGallons);
+document.getElementById('f-ppg').addEventListener('input', updateGallons);
+render();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
